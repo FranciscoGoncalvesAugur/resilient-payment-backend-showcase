@@ -1,0 +1,169 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rinha
+      POSTGRES_USER: rinha
+      POSTGRES_PASSWORD: rinha
+    command: postgres -c max_connections=600
+    volumes:
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rinha", "-d", "rinha"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    networks:
+      - rinha-net
+
+  processor-default:
+    build:
+      context: ./processor-mock
+    environment:
+      - PORT=8001
+      - X_RINHA_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8001/health"]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+    networks:
+      - rinha-net
+
+  processor-fallback:
+    build:
+      context: ./processor-mock
+    environment:
+      - PORT=8002
+      - X_RINHA_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8002/health"]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+    networks:
+      - rinha-net
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.gateway
+    ports:
+      - "${GATEWAY_PORT:-9999}:9999"
+    environment:
+      - PAYMENT_ROUTER_URLS=http://payment-router:8081,http://payment-router-2:8082
+      - SUMMARY_SERVICE_URL=http://summary-service:8082
+    depends_on:
+      payment-router:
+        condition: service_healthy
+      payment-router-2:
+        condition: service_healthy
+      summary-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9999/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    networks:
+      - rinha-net
+
+  payment-router:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.router
+    cpus: "2.0"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rinha
+      - DB_USER=rinha
+      - DB_PASS=rinha
+      - PROCESSORS_DEFAULT_URL=http://processor-default:8001
+      - PROCESSORS_FALLBACK_URL=http://processor-fallback:8002
+      - PROCESSORS_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+      - PROCESSORS_INITIAL_FALLBACK_PROBABILITY=${FALLBACK_PROBABILITY:-0.0}
+      - RESILIENCE_CIRCUIT_BREAKER_ENABLED=${CB_ENABLED:-true}
+      - RESILIENCE_BULKHEAD_ENABLED=${BH_ENABLED:-true}
+      - RESILIENCE_TIMEOUT_ENABLED=${TO_ENABLED:-true}
+      - RESILIENCE_RATE_LIMITER_ENABLED=${RL_ENABLED:-true}
+      - RESILIENCE_RETRY_ENABLED=${RETRY_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      processor-default:
+        condition: service_healthy
+      processor-fallback:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+    networks:
+      - rinha-net
+
+  payment-router-2:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.router
+    cpus: "2.0"
+    environment:
+      - SERVER_PORT=8082
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rinha
+      - DB_USER=rinha
+      - DB_PASS=rinha
+      - PROCESSORS_DEFAULT_URL=http://processor-default:8001
+      - PROCESSORS_FALLBACK_URL=http://processor-fallback:8002
+      - PROCESSORS_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+      - PROCESSORS_INITIAL_FALLBACK_PROBABILITY=${FALLBACK_PROBABILITY:-0.0}
+      - RESILIENCE_CIRCUIT_BREAKER_ENABLED=${CB_ENABLED:-true}
+      - RESILIENCE_BULKHEAD_ENABLED=${BH_ENABLED:-true}
+      - RESILIENCE_TIMEOUT_ENABLED=${TO_ENABLED:-true}
+      - RESILIENCE_RATE_LIMITER_ENABLED=${RL_ENABLED:-true}
+      - RESILIENCE_RETRY_ENABLED=${RETRY_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      processor-default:
+        condition: service_healthy
+      processor-fallback:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+    networks:
+      - rinha-net
+
+  summary-service:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.summary
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rinha
+      - DB_USER=rinha
+      - DB_PASS=rinha
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+    networks:
+      - rinha-net
+
+networks:
+  rinha-net:
+    driver: bridge

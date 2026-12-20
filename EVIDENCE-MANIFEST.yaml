@@ -1,0 +1,23 @@
+schemaVersion: 1
+repository: resilient-payment-backend-showcase
+classification: Z0
+evidence:
+  - id: EVD-BE-401
+    claim: Implemented a synthetic reactive backend that routes requests through configurable resilience controls and exposes operational metrics.
+    level: E2
+    verification:
+      - source inspection
+      - Maven compilation
+      - Docker Compose configuration validation
+      - isolated stack health check
+      - synthetic payment and summary smoke test
+    limitations:
+      - synthetic local environment
+      - no production or third-party validation
+      - no claim of exactly-once processing
+      - load-test results vary by host and configuration
+capabilities:
+  - resilient backend design
+  - reactive processing
+  - operational observability
+  - failure-injection testing

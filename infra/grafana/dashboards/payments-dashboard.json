@@ -1,0 +1,913 @@
+{
+  "title": "Raptor-I — Monitoramento de Pagamentos",
+  "uid": "raptor-i-payments",
+  "tags": ["raptor-i", "payments", "rinha"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": [
+      {
+        "datasource": "Prometheus",
+        "expr": "increase(payments_purge_total[1m]) > 0",
+        "iconColor": "rgba(255, 96, 96, 1)",
+        "name": "Purge",
+        "showIn": 0,
+        "titleFormat": "Purge executado",
+        "textFormat": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 0, "y": 0 },
+      "id": 1,
+      "type": "stat",
+      "title": "Total de Pagamentos",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_requested_total)",
+          "legendFormat": "Solicitados"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "value": null, "color": "green" }]
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 3, "y": 0 },
+      "id": 2,
+      "type": "stat",
+      "title": "Processados",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_processed_total)",
+          "legendFormat": "Processados"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 6, "y": 0 },
+      "id": 3,
+      "type": "stat",
+      "title": "Taxa de Sucesso",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_processed_total) / sum(payments_requested_total) * 100",
+          "legendFormat": "Sucesso"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "red" },
+              { "value": 90, "color": "orange" },
+              { "value": 99, "color": "green" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 9, "y": 0 },
+      "id": 4,
+      "type": "stat",
+      "title": "Falhas",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_failed_total)",
+          "legendFormat": "Falhas"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 0, "y": 3 },
+      "id": 13,
+      "type": "stat",
+      "title": "Default Processor",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_processed_total{processor=\"default\"})",
+          "legendFormat": "Default"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": { "mode": "fixed", "fixedColor": "purple" }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 3, "y": 3 },
+      "id": 14,
+      "type": "stat",
+      "title": "Fallback Processor",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_processed_total{processor=\"fallback\"})",
+          "legendFormat": "Fallback"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": { "mode": "fixed", "fixedColor": "orange" }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 6, "y": 3 },
+      "id": 26,
+      "type": "stat",
+      "title": "Sink Emitidos",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(payments_sink_emitted_total[30s]))",
+          "legendFormat": "Emitidos/s"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cps",
+          "color": { "mode": "fixed", "fixedColor": "blue" }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 9, "y": 3 },
+      "id": 27,
+      "type": "stat",
+      "title": "Sink Dropados",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_sink_dropped_total)",
+          "legendFormat": "Dropados"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "value": null, "color": "green" },
+                { "value": 1, "color": "red" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 },
+      "id": 5,
+      "type": "row",
+      "title": "Volume de Pagamentos"
+    },
+    {
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
+      "id": 6,
+      "type": "timeseries",
+      "title": "Pagamentos por Status",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(payments_requested_total[30s]))",
+          "legendFormat": "Solicitados",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(payments_processed_total[30s]))",
+          "legendFormat": "Processados",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(payments_failed_total[30s]))",
+          "legendFormat": "Falhas",
+          "refId": "C"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["max", "mean"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "pointSize": 1
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
+      "id": 7,
+      "type": "timeseries",
+      "title": "Volume por Processor",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(payments_processed_total{processor=\"default\"}[30s]))",
+          "legendFormat": "Default",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(payments_processed_total{processor=\"fallback\"}[30s]))",
+          "legendFormat": "Fallback",
+          "refId": "B"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["max", "mean"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "id": 8,
+      "type": "row",
+      "title": "Resiliencia e Infraestrutura"
+    },
+    {
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "id": 9,
+      "type": "timeseries",
+      "title": "Taxa de Sucesso (%)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(payments_processed_total[30s])) / sum(rate(payments_requested_total[30s])) * 100",
+          "legendFormat": "Sucesso %"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["mean", "last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 99, "color": "green" },
+              { "value": 95, "color": "orange" },
+              { "value": 90, "color": "red" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "id": 10,
+      "type": "timeseries",
+      "title": "Fila do Pipeline",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum by (instance) (payments_pipeline_queue_size)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["max", "mean", "last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 100, "color": "orange" },
+              { "value": 500, "color": "red" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "id": 11,
+      "type": "timeseries",
+      "title": "Falhas por Processor",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(payments_failed_total{processor=\"default\"}[30s]))",
+          "legendFormat": "Falhas Default"
+        },
+        {
+          "expr": "sum(rate(payments_failed_total{processor=\"fallback\"}[30s]))",
+          "legendFormat": "Falhas Fallback"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["max", "last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cps",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "spanNulls": false
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 },
+      "id": 12,
+      "type": "row",
+      "title": "Circuit Breaker (Resilience4j)"
+    },
+    {
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 25 },
+      "id": 17,
+      "type": "timeseries",
+      "title": "Circuit Breaker — Default",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "resilience4j_circuitbreaker_state{name=\"defaultProcessor\"}",
+          "legendFormat": "{{instance}} - {{state}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "spanNulls": false
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 25 },
+      "id": 18,
+      "type": "timeseries",
+      "title": "Circuit Breaker — Fallback",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "resilience4j_circuitbreaker_state{name=\"fallbackProcessor\"}",
+          "legendFormat": "{{instance}} - {{state}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "spanNulls": false
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+      "id": 19,
+      "type": "row",
+      "title": "Rate Limiter (Resilience4j)"
+    },
+    {
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 32 },
+      "id": 20,
+      "type": "timeseries",
+      "title": "Permissões Disponíveis (por Router)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "resilience4j_ratelimiter_available_permissions{name=\"defaultProcessor\"}",
+          "legendFormat": "{{instance}} Default"
+        },
+        {
+          "expr": "resilience4j_ratelimiter_available_permissions{name=\"fallbackProcessor\"}",
+          "legendFormat": "{{instance}} Fallback"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["last", "min"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 50, "color": "green" },
+              { "value": 10, "color": "orange" },
+              { "value": 0, "color": "red" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 32 },
+      "id": 21,
+      "type": "timeseries",
+      "title": "Threads Aguardando (por Router)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "resilience4j_ratelimiter_waiting_threads{name=\"defaultProcessor\"}",
+          "legendFormat": "{{instance}} Default"
+        },
+        {
+          "expr": "resilience4j_ratelimiter_waiting_threads{name=\"fallbackProcessor\"}",
+          "legendFormat": "{{instance}} Fallback"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["max", "last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "spanNulls": false
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 38 },
+      "id": 22,
+      "type": "row",
+      "title": "Auditoria e Consistência"
+    },
+    {
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 39 },
+      "id": 23,
+      "type": "timeseries",
+      "title": "Contagem por Eventos (source of truth)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "max(payments_audit_events_requested)",
+          "legendFormat": "REQUESTED"
+        },
+        {
+          "expr": "max(payments_audit_events_processed)",
+          "legendFormat": "PROCESSED"
+        },
+        {
+          "expr": "max(payments_audit_events_failed)",
+          "legendFormat": "FAILED"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "spanNulls": false,
+            "pointSize": 1
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 39 },
+      "id": 24,
+      "type": "timeseries",
+      "title": "Contagem por Projeção (read model)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "max(payments_audit_projections_processed)",
+          "legendFormat": "PROCESSED"
+        },
+        {
+          "expr": "max(payments_audit_projections_failed)",
+          "legendFormat": "FAILED"
+        },
+        {
+          "expr": "max(payments_audit_projections_requested)",
+          "legendFormat": "REQUESTED"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": ["last"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "spanNulls": false,
+            "pointSize": 1
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 0, "y": 45 },
+      "id": 29,
+      "type": "stat",
+      "title": "Consultas de Summary",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_summary_requests_total)",
+          "legendFormat": "Summary"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": { "mode": "fixed", "fixedColor": "blue" }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 3, "w": 3, "x": 3, "y": 45 },
+      "id": 28,
+      "type": "stat",
+      "title": "Fila do Pipeline",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(payments_pipeline_queue_size)",
+          "legendFormat": "Total"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "values": false },
+        "text": {},
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "value": null, "color": "green" },
+                { "value": 100, "color": "orange" },
+                { "value": 500, "color": "red" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 39 },
+      "id": 25,
+      "type": "stat",
+      "title": "Divergências",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "max(payments_audit_duplicates_processed_events)",
+          "legendFormat": "Duplicate PROCESSED events"
+        },
+        {
+          "expr": "max(payments_audit_duplicates_projections_correlation_ids)",
+          "legendFormat": "Duplicate projections"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "reduceOptions": {
+          "calcs": ["last"]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 1, "color": "red" }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

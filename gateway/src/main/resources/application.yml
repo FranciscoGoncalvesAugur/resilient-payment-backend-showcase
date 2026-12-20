@@ -1,0 +1,18 @@
+server:
+  port: 9999
+
+spring:
+  application:
+    name: gateway
+
+router:
+  base-urls: ${PAYMENT_ROUTER_URLS:http://payment-router:8081}
+
+summary:
+  base-url: ${SUMMARY_SERVICE_URL:http://summary-service:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus

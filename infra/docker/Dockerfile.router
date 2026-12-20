@@ -1,0 +1,17 @@
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /build
+COPY pom.xml .
+COPY gateway/pom.xml gateway/pom.xml
+COPY payment-router/pom.xml payment-router/pom.xml
+COPY summary-service/pom.xml summary-service/pom.xml
+RUN mvn dependency:go-offline -B -pl payment-router -am
+COPY payment-router/src ./payment-router/src
+RUN mvn package -DskipTests -B -o -pl payment-router -am
+
+FROM eclipse-temurin:25-jre
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+COPY --from=build /build/payment-router/target/*.jar /app/app.jar
+EXPOSE 8081
+HEALTHCHECK --interval=5s --timeout=3s --retries=12 \
+  CMD curl -sf http://localhost:8081/actuator/health || exit 1
+ENTRYPOINT ["java", "-XX:+UseZGC", "-XX:+ZGenerational", "-jar", "/app/app.jar"]

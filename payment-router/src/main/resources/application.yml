@@ -1,0 +1,54 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: payment-router
+  r2dbc:
+    url: r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:rinha}
+    username: ${DB_USER:rinha}
+    password: ${DB_PASS:rinha}
+    pool:
+      max-size: ${R2DBC_POOL_MAX_SIZE:250}
+      initial-size: ${R2DBC_POOL_INITIAL_SIZE:150}
+  sql:
+    init:
+      mode: always
+  threads:
+    virtual:
+      enabled: true
+
+processors:
+  token: ${PROCESSORS_TOKEN}
+  provider: ${PROCESSORS_PROVIDER:mock}
+  rate-limit-seconds: ${PROCESSORS_RATE_LIMIT_SECONDS:5}
+  routing:
+    initial-fallback-probability: ${PROCESSORS_INITIAL_FALLBACK_PROBABILITY:0.0}
+  default:
+    url: ${PROCESSORS_DEFAULT_URL:http://localhost:8001}
+    timeout: ${PROCESSORS_DEFAULT_TIMEOUT:2s}
+    rate-limit: ${PROCESSORS_DEFAULT_RATE_LIMIT:600}
+  fallback:
+    url: ${PROCESSORS_FALLBACK_URL:http://localhost:8002}
+    timeout: ${PROCESSORS_FALLBACK_TIMEOUT:5s}
+    rate-limit: ${PROCESSORS_FALLBACK_RATE_LIMIT:300}
+
+resilience:
+  circuit-breaker-enabled: ${RESILIENCE_CIRCUIT_BREAKER_ENABLED:true}
+  bulkhead-enabled: ${RESILIENCE_BULKHEAD_ENABLED:true}
+  timeout-enabled: ${RESILIENCE_TIMEOUT_ENABLED:true}
+  rate-limiter-enabled: ${RESILIENCE_RATE_LIMITER_ENABLED:true}
+  retry-enabled: ${RESILIENCE_RETRY_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus, health, info, metrics
+
+audit:
+  interval: ${AUDIT_INTERVAL:30000}
+
+logging:
+  level:
+    com.rinha: DEBUG

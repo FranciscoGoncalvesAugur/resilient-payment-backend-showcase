@@ -1,0 +1,192 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: rinha
+      POSTGRES_USER: rinha
+      POSTGRES_PASSWORD: rinha
+    volumes:
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rinha", "-d", "rinha"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    networks:
+      - rinha-net
+
+  processor-default:
+    image: zanfranceschi/payment-processor:amd64-20250807222453
+    ports:
+      - "8001:8080"
+    environment:
+      - TRANSACTION_FEE=0.05
+      - RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-0}
+      - INITIAL_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+      - DB_CONNECTION_STRING=Host=/var/run/postgresql;Port=5432;Database=rinha;Username=postgres;Password=postgres;Minimum Pool Size=15;Maximum Pool Size=20;Connection Pruning Interval=3
+    volumes:
+      - postgres-socket-01:/var/run/postgresql
+    depends_on:
+      processor-default-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "sh", "-c", "netstat -tln 2>/dev/null | grep -q :8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    networks:
+      - rinha-net
+      - rinha-db-net
+
+  processor-default-db:
+    image: postgres:17-alpine
+    command: postgres -c checkpoint_timeout=600 -c max_wal_size=4096 -c synchronous_commit=0 -c fsync=0 -c full_page_writes=0
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=rinha
+    volumes:
+      - ./docker/init-processor.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres-socket-01:/var/run/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    networks:
+      - rinha-db-net
+
+  processor-fallback:
+    image: zanfranceschi/payment-processor:amd64-20250807222453
+    ports:
+      - "8002:8080"
+    environment:
+      - TRANSACTION_FEE=0.15
+      - RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-0}
+      - INITIAL_TOKEN=${PROCESSORS_TOKEN:-local-demo-token}
+      - DB_CONNECTION_STRING=Host=/var/run/postgresql;Port=5432;Database=rinha;Username=postgres;Password=postgres;Minimum Pool Size=15;Maximum Pool Size=20;Connection Pruning Interval=3
+    volumes:
+      - postgres-socket-02:/var/run/postgresql
+    depends_on:
+      processor-fallback-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "sh", "-c", "netstat -tln 2>/dev/null | grep -q :8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    networks:
+      - rinha-net
+      - rinha-db-net
+
+  processor-fallback-db:
+    image: postgres:17-alpine
+    command: postgres -c checkpoint_timeout=600 -c max_wal_size=4096 -c synchronous_commit=0 -c fsync=0 -c full_page_writes=0
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=rinha
+    volumes:
+      - ./docker/init-processor.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres-socket-02:/var/run/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    networks:
+      - rinha-db-net
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.gateway
+    ports:
+      - "9999:9999"
+    environment:
+      - PAYMENT_ROUTER_URL=http://payment-router:8081
+      - SUMMARY_SERVICE_URL=http://summary-service:8082
+    depends_on:
+      payment-router:
+        condition: service_healthy
+      summary-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9999/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    networks:
+      - rinha-net
+
+  payment-router:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.router
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rinha
+      - DB_USER=rinha
+      - DB_PASS=rinha
+      - PROCESSORS_PROVIDER=rinha
+      - PROCESSORS_DEFAULT_URL=http://processor-default:8080
+      - PROCESSORS_FALLBACK_URL=http://processor-fallback:8080
+      - PROCESSORS_RATE_LIMIT_SECONDS=${RATE_LIMIT_SECONDS:-0}
+      - PROCESSORS_INITIAL_FALLBACK_PROBABILITY=${FALLBACK_PROBABILITY:-0.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      processor-default:
+        condition: service_healthy
+      processor-fallback:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+    networks:
+      - rinha-net
+
+  summary-service:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.summary
+    ports:
+      - "8082:8082"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rinha
+      - DB_USER=rinha
+      - DB_PASS=rinha
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+    networks:
+      - rinha-net
+
+networks:
+  rinha-net:
+    driver: bridge
+  rinha-db-net:
+    driver: bridge
+
+volumes:
+  postgres-socket-01:
+  postgres-socket-02:

@@ -1,0 +1,12 @@
+{
+  "name": "rinha-processor-mock",
+  "version": "1.0.0",
+  "description": "Mock external processor for Rinha de Backend load tests",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
